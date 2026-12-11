@@ -55,6 +55,18 @@ jobs:
             sleep 10
           done
           echo "::error::taf-git@$VERSION not on npm after 5 minutes"; exit 1
+      # A short-lived token from the wolfe-jam-homebrew GitHub App (Actions:
+      # write on the taps only), minted per run and expiring within the hour.
+      # It replaces the HOMEBREW_TAP_TOKEN personal token.
+      - name: Mint a token for the tap
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.HOMEBREW_APP_ID }}
+          private-key: ${{ secrets.HOMEBREW_APP_PRIVATE_KEY }}
+          owner: Wolfe-Jam
+          repositories: homebrew-faf
+
       - name: Update Homebrew formula
         run: |
           gh workflow run update-formula.yml \
@@ -63,4 +75,4 @@ jobs:
             -f version="${GITHUB_REF_NAME#v}" \
             -f npm_package=taf-git
         env:
-          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
